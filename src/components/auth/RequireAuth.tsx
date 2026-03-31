@@ -15,7 +15,11 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="bg-background flex min-h-screen items-center justify-center">
+      <div
+        className="bg-background flex min-h-screen items-center justify-center"
+        aria-busy="true"
+        aria-live="polite"
+      >
         <p className="text-on-surface-variant font-headline text-sm font-bold uppercase tracking-widest">
           Loading…
         </p>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { useApp } from "@/contexts/app-provider";
+import { isSupabaseEnabled } from "@/lib/supabase/config";
 
 const HERO_IMG =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuB8HLXyVKV31pMhvUwL5RtRjuYs7BVbDtbLoZ4sbrwkpA3nQMvsFX0TKIGAOVxW2_zSH7lHAFXLp2jgA3tqQWu_Bd6KZjaaUd3BVdn9fmwPnl5cqCd0t_0TdlMe1JvjMc0-qyZWnXwGu9dDNpwn5vAOYV6OpWLWCR_n3bMg4Kid0xPd8rV6kO0CBSeOTbbwhUtFXi_uV1yyyLHlyk7hBg7Mf3lib3PJVKoJwTCz73nFixWusJurLQZRQTLCcN0Jw_rwn5-3OCpGUUK3";
@@ -11,17 +12,30 @@ const HERO_IMG =
 export default function LoginPage() {
   const { signIn, user } = useApp();
   const router = useRouter();
+  const supabaseAuth = isSupabaseEnabled();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (user) router.replace("/dashboard");
   }, [user, router]);
 
-  function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    signIn(username, password);
-    router.push("/dashboard");
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      const { error } = await signIn(username, password);
+      if (error) {
+        setFormError(error);
+        return;
+      }
+      router.push("/dashboard");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -35,16 +49,28 @@ export default function LoginPage() {
         <div className="grid min-h-[500px] grid-cols-1 items-stretch gap-12 p-8 md:grid-cols-2 md:p-12">
           <div className="flex flex-col justify-center">
             <form className="space-y-6" onSubmit={onSubmit}>
+              {formError ? (
+                <div
+                  role="alert"
+                  className="border-error/30 bg-error/5 text-error rounded-2xl border px-4 py-3 text-sm font-medium"
+                >
+                  {formError}
+                </div>
+              ) : null}
               <div className="group">
                 <label className="font-label text-on-surface-variant mb-2 block text-sm font-bold uppercase tracking-widest">
-                  Username
+                  {supabaseAuth ? "Email" : "Username"}
                 </label>
                 <input
                   className="border-outline-variant bg-surface-container focus:ring-primary/40 w-full rounded-full border p-4 px-6 transition-all outline-none focus:bg-white focus:ring-2"
-                  placeholder="CoolDebater42"
+                  placeholder={supabaseAuth ? "you@school.edu" : "CoolDebater42"}
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  type="text"
+                  onChange={(e) => {
+                    setFormError(null);
+                    setUsername(e.target.value);
+                  }}
+                  type={supabaseAuth ? "email" : "text"}
+                  autoComplete={supabaseAuth ? "email" : "username"}
                   required
                 />
               </div>
@@ -56,16 +82,21 @@ export default function LoginPage() {
                   className="border-outline-variant bg-surface-container focus:ring-primary/40 w-full rounded-full border p-4 px-6 transition-all outline-none focus:bg-white focus:ring-2"
                   placeholder="••••••••"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setFormError(null);
+                    setPassword(e.target.value);
+                  }}
                   type="password"
+                  autoComplete="current-password"
                   required
                 />
               </div>
               <button
                 type="submit"
-                className="debate-gradient text-on-primary font-headline w-full rounded-full py-4 text-lg font-bold shadow-lg transition-transform active:scale-95"
+                disabled={submitting}
+                className="debate-gradient text-on-primary font-headline w-full rounded-full py-4 text-lg font-bold shadow-lg transition-transform enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
               >
-                Launch Dashboard
+                {submitting ? "Signing in…" : "Launch Dashboard"}
               </button>
               <div className="my-8 flex items-center gap-4">
                 <div className="bg-outline-variant h-px flex-1" />

@@ -79,7 +79,7 @@ export function AppHeader() {
           </div>
           <button
             type="button"
-            onClick={() => signOut()}
+            onClick={() => void signOut()}
             className="text-on-primary/90 hover:text-on-primary hidden text-sm font-bold underline md:block"
           >
             Log out
@@ -103,7 +103,7 @@ export function AppHeader() {
             className="text-left font-bold text-white/90"
             onClick={() => {
               setOpen(false);
-              signOut();
+              void signOut();
             }}
           >
             Log out

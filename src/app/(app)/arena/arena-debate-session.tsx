@@ -65,6 +65,7 @@ export function ArenaDebateSession({ topic, model, durationMin }: ArenaDebateSes
   const [showResult, setShowResult] = useState(false);
   const [exitMode, setExitMode] = useState(false);
   const [timedVerdict, setTimedVerdict] = useState<MockJudgeVerdict | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [arenaStart] = useState(() => Date.now());
   const completedRef = useRef(false);
   const messagesRef = useRef(messages);
@@ -76,8 +77,29 @@ export function ArenaDebateSession({ topic, model, durationMin }: ArenaDebateSes
         | { kind: "timed"; messages: DebateMessage[]; verdict: MockJudgeVerdict },
     ) => {
       if (!user) return;
+      setSaveError(null);
       const endedAt = new Date().toISOString();
-      if (payload.kind === "exit") {
+      try {
+        if (payload.kind === "exit") {
+          await saveDebate({
+            id: crypto.randomUUID(),
+            userId: user.id,
+            topic,
+            opponentDisplay: modelLabel(model),
+            opponentModel: model,
+            durationMinutes: durationMin,
+            startedAt: new Date(arenaStart).toISOString(),
+            endedAt,
+            outcome: "loss",
+            score: 4.0,
+            judgeReason: "You left the arena before time expired — recorded as a loss.",
+            analysis: "Exiting early forfeits the round under tournament rules.",
+            league: "Intergalactic Ethics",
+            messages: payload.messages,
+          });
+          return;
+        }
+        const v = payload.verdict;
         await saveDebate({
           id: crypto.randomUUID(),
           userId: user.id,
@@ -87,32 +109,18 @@ export function ArenaDebateSession({ topic, model, durationMin }: ArenaDebateSes
           durationMinutes: durationMin,
           startedAt: new Date(arenaStart).toISOString(),
           endedAt,
-          outcome: "loss",
-          score: 4.0,
-          judgeReason: "You left the arena before time expired — recorded as a loss.",
-          analysis: "Exiting early forfeits the round under tournament rules.",
+          outcome: v.outcome,
+          score: v.score,
+          judgeReason: v.judgeReason,
+          analysis: v.analysis,
           league: "Intergalactic Ethics",
           messages: payload.messages,
         });
-        return;
+      } catch (e) {
+        setSaveError(
+          e instanceof Error ? e.message : "Could not save this debate. Try again or check your connection.",
+        );
       }
-      const v = payload.verdict;
-      await saveDebate({
-        id: crypto.randomUUID(),
-        userId: user.id,
-        topic,
-        opponentDisplay: modelLabel(model),
-        opponentModel: model,
-        durationMinutes: durationMin,
-        startedAt: new Date(arenaStart).toISOString(),
-        endedAt,
-        outcome: v.outcome,
-        score: v.score,
-        judgeReason: v.judgeReason,
-        analysis: v.analysis,
-        league: "Intergalactic Ethics",
-        messages: payload.messages,
-      });
     },
     [arenaStart, durationMin, model, saveDebate, topic, user],
   );
@@ -403,6 +411,14 @@ export function ArenaDebateSession({ topic, model, durationMin }: ArenaDebateSes
             ) : (
               <p className="text-secondary mb-6 text-sm">The AI judge has scored this round.</p>
             )}
+            {saveError ? (
+              <div
+                role="alert"
+                className="border-error/30 bg-error/5 text-error mb-6 rounded-xl border px-4 py-3 text-sm font-medium"
+              >
+                {saveError}
+              </div>
+            ) : null}
             <div className="space-y-4">
               <Link
                 href="/history"
