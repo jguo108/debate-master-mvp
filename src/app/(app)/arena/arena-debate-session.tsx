@@ -40,6 +40,7 @@ export function ArenaDebateSession({ topic, model, durationMin }: ArenaDebateSes
 
   const opponentName = `${modelLabel(model)} AI`;
   const displayName = user?.username ?? "You";
+  const avatarSrc = user?.avatarUrl?.trim() || MOCK_AVATAR;
 
   const [messages, setMessages] = useState<DebateMessage[]>(() => [
     {
@@ -211,7 +212,7 @@ export function ArenaDebateSession({ topic, model, durationMin }: ArenaDebateSes
                   <img
                     alt="User"
                     className="bg-surface-container h-14 w-14 rounded-full"
-                    src={user?.avatarUrl ?? MOCK_AVATAR}
+                    src={avatarSrc}
                   />
                   <div className="absolute right-0 bottom-0 h-4 w-4 rounded-full border-2 border-white bg-green-500" />
                 </div>

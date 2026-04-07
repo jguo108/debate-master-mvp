@@ -17,6 +17,7 @@ export function AppHeader() {
   const pathname = usePathname();
   const { user, signOut } = useApp();
   const [open, setOpen] = useState(false);
+  const avatarSrc = user?.avatarUrl?.trim() || MOCK_AVATAR;
 
   return (
     <header className="border-primary-dim bg-primary sticky top-0 z-50 border-b">
@@ -70,7 +71,7 @@ export function AppHeader() {
           <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/20">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={user?.avatarUrl ?? MOCK_AVATAR}
+              src={avatarSrc}
               alt="Profile"
               width={40}
               height={40}
